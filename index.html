@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mesa Arcana — RPG com Mestre IA</title>
 <div id="dice" class="hide" role="status"><div id="diceWho"></div><div id="diceNum">20</div><div id="diceRes"></div></div>
+<div id="shop" class="hide" role="dialog" aria-label="Oficina"><div class="bagCard"><div class="row"><h3 class="grow">🛠️ Oficina</h3><button class="small" id="shopClose" type="button">✖ Fechar</button></div><div id="shopBody"></div></div></div>
 <div id="bag" class="hide" role="dialog" aria-label="Mochila"><div class="bagCard"><div class="row"><h3 class="grow">🎒 Mochila</h3><button class="small" id="bagClose" type="button">✖ Fechar</button></div><div id="bagList"></div></div></div>
 <div id="corner" class="hide"><div id="cornerView"></div><div class="cbar"><button class="small" id="cPrev" type="button" aria-label="Personagem anterior">◀</button><b id="cornerName"></b><button class="small" id="cNext" type="button" aria-label="Próximo personagem">▶</button><button class="small" id="cClose" type="button" aria-label="Fechar">✖</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -59,7 +60,8 @@ canvas.board{touch-action:pan-y;cursor:grab}
 #diceNum{width:96px;height:96px;margin:8px auto;display:grid;place-items:center;font-size:44px;font-weight:700;background:var(--acc);color:#14111c;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
 #dice.rolling.flat #diceNum{animation:spin .28s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 #dice.ok{border-color:#5fc06a}#dice.ok #diceNum{background:#5fc06a}#dice.bad{border-color:#e0524f}#dice.bad #diceNum{background:#e0524f}
-#bag{position:fixed;inset:0;z-index:35;background:#000a;display:grid;place-items:center;padding:12px}#bag.hide,#dice.hide{display:none}
+#bag{position:fixed;inset:0;z-index:35;background:#000a;display:grid;place-items:center;padding:12px}#bag.hide,#dice.hide,#shop.hide{display:none}
+#shop{position:fixed;inset:0;z-index:35;background:#000a;display:grid;place-items:center;padding:12px}#shopBody{display:flex;flex-direction:column;gap:8px}.bench{border:2px dashed var(--acc);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}#shopBody button[aria-pressed=true]{background:var(--acc);color:#14111c}
 .bagCard{width:min(520px,100%);max-height:85vh;overflow:auto;background:#1b1726;border:1px solid var(--acc);border-radius:14px;padding:12px}
 .bagItem{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
 #tileInfo{font-size:14px;margin:6px 0;min-height:1.2em}
@@ -280,6 +282,7 @@ label.row{display:flex;flex-wrap:nowrap}.picks{align-items:start;display:grid;gr
         <select id="rollAttr" style="width:auto"></select>
         <button id="bRoll">🎲 d20 livre</button>
         <button id="bBag" type="button">🎒 Mochila</button>
+        <button id="bShop" type="button">🛠️ Oficina</button>
         <button class="pri hide" id="bGM">Mestre, narre!</button>
         <span class="mut" id="turn"></span>
       </div>
@@ -325,7 +328,8 @@ Object.assign(CLASSES,{"Bardo":["CAR","Canção inspiradora","Fortalece os aliad
 "Policial":["FOR","Voz de prisão","Faz o alvo hesitar","Cassetete"],"Padre":["SAB","Exorcismo","Afasta entidades","Crucifixo"],"Antiquário":["INT","Procedência","Descobre a história de um objeto","Lupa"],
 "Contrabandista":["CAR","Compartimento secreto","Sempre tem algo escondido","Pistola laser"],"Médico de bordo":["SAB","Reanimação","Levanta um aliado caído","Injetor"],"Caçador de recompensas":["DES","Rede de captura","Prende um inimigo","Lançador"]});
 /* segunda habilidade e ícone de cada classe */
-const EXTRA={"Guerreiro":["⚔️","Muralha","Protege um aliado com o escudo"],"Mago":["🔮","Barreira arcana","Cria um escudo mágico"],"Ladino":["🗡️","Mãos leves","Abre fechaduras e furta"],"Clérigo":["✨","Luz sagrada","Fere mortos-vivos"],"Arqueiro":["🏹","Chuva de flechas","Atinge uma área"],"Bardo":["🎵","Palavra doce","Convence quem escuta"],"Paladino":["🛡️","Aura protetora","Aliados resistem ao medo"],"Druida":["🌿","Raízes","Prende inimigos no chão"],
+CLASSES["Forjador do Caos"]=["SAB","Mestre da oficina","+4 ao montar armas, conhece todas as cartas, cria armas supremas de 3 peças e não perde material ao falhar (só com 1 no dado)","Kit do Forjador"];
+const EXTRA={"Forjador do Caos":["🛠️","Faro para sucata","Acha uma peça a mais e suas armas duram 50% mais"],"Guerreiro":["⚔️","Muralha","Protege um aliado com o escudo"],"Mago":["🔮","Barreira arcana","Cria um escudo mágico"],"Ladino":["🗡️","Mãos leves","Abre fechaduras e furta"],"Clérigo":["✨","Luz sagrada","Fere mortos-vivos"],"Arqueiro":["🏹","Chuva de flechas","Atinge uma área"],"Bardo":["🎵","Palavra doce","Convence quem escuta"],"Paladino":["🛡️","Aura protetora","Aliados resistem ao medo"],"Druida":["🌿","Raízes","Prende inimigos no chão"],
 "Caçador de monstros":["🏹","Armadilha","Prende uma criatura"],"Cavaleiro caído":["🛡️","Última defesa","Resiste a um golpe mortal"],"Bruxo":["👁️","Maldição","Enfraquece um inimigo"],"Inquisidor":["🔨","Julgamento","Dano extra em culpados"],"Ceifador":["💀","Passo sombrio","Some e reaparece perto"],"Alquimista":["⚗️","Elixir","Prepara um remédio"],"Assassino":["🗡️","Disfarce","Passa por outra pessoa"],"Necromante":["🦴","Falar com os mortos","Pergunta algo a um corpo"],
 "Netrunner":["💻","Apagar rastros","Some das câmeras"],"Mercenário":["🔫","Cobertura","Protege o grupo atirando"],"Técnico":["🔧","Torreta","Monta uma defesa automática"],"Médico de rua":["💉","Estimulante","Um aliado age de novo"],"Fixer":["🕶️","Suborno","Compra uma passagem"],"Samurai de rua":["⚔️","Desviar balas","Bloqueia disparos"],"Piloto de fuga":["🚗","Drone batedor","Espia à distância"],"Estrela do rock":["🎸","Fama","Abre portas fechadas"],
 "Detetive":["🔍","Interrogatório","Arranca a verdade"],"Jornalista":["📷","Flash","Cega por um instante"],"Médico":["🩺","Autópsia","Descobre a causa da morte"],"Ocultista":["📕","Selo","Tranca uma passagem"],"Professor":["📚","Idiomas mortos","Lê escritas antigas"],"Policial":["🚓","Arrombar","Derruba portas"],"Padre":["✝️","Fé inabalável","Acalma o grupo"],"Antiquário":["🏺","Relíquia","Tem um objeto estranho útil"],
@@ -464,27 +468,27 @@ const CAMPS={
  medieval:{nome:"Fantasia Medieval",acc:"#e0a84e",desc:"Reinos, dragões, magia e masmorras. Ideal para começar.",
   tone:"Heroico e aventureiro, com combate, exploração e um pouco de humor",
   hook:"O grupo está numa taverna quando um mensageiro ferido entra: um dragão despertou sob a antiga fortaleza do reino.",
-  races:["Humano","Elfo","Anão","Halfling","Orc","Ogro","Draconato","Gnomo","Fada"],classes:["Guerreiro","Mago","Ladino","Clérigo","Arqueiro","Bardo","Paladino","Druida"],items:["Poção de cura","Ração","Ouro"],
+  races:["Humano","Elfo","Anão","Halfling","Orc","Ogro","Draconato","Gnomo","Fada"],classes:["Guerreiro","Mago","Ladino","Clérigo","Arqueiro","Bardo","Paladino","Druida","Forjador do Caos"],items:["Poção de cura","Ração","Ouro"],
   art:art("#3d6fa8","#e6a85c",'<circle cx="150" cy="35" r="14" fill="#ffe7a8"/><path d="M0 110V80L60 60 110 85 160 65 200 80V110Z" fill="#2f4a32"/><path d="M45 70V35h6v6h5v-6h6v6h5v-6h6v35ZM78 75V48h5v4h4v-4h5v4h4v-4h5v27Z" fill="#241c2b"/>')},
  sombria:{nome:"Dark Fantasy",acc:"#c4504f",desc:"Um mundo amaldiçoado, monstros cruéis e escolhas difíceis.",
   tone:"Sombrio e tenso, perigo real, recursos escassos e dilemas morais",
   hook:"Há sete dias o sol não nasce. O grupo chega a um vilarejo onde os sinos tocam sozinhos e ninguém responde.",
-  races:["Humano","Meio-elfo","Amaldiçoado","Revenante","Vampiro","Licantropo","Sombrio","Anão","Ogro"],classes:["Caçador de monstros","Cavaleiro caído","Bruxo","Inquisidor","Ceifador","Alquimista","Assassino","Necromante"],items:["Frasco de cura","Tocha","Moedas de prata"],
+  races:["Humano","Meio-elfo","Amaldiçoado","Revenante","Vampiro","Licantropo","Sombrio","Anão","Ogro"],classes:["Caçador de monstros","Cavaleiro caído","Bruxo","Inquisidor","Ceifador","Alquimista","Assassino","Necromante","Forjador do Caos"],items:["Frasco de cura","Tocha","Moedas de prata"],
   art:art("#2a0d14","#6e1f24",'<circle cx="55" cy="38" r="22" fill="#d8cfc4"/><circle cx="63" cy="33" r="20" fill="#3a1219"/><path d="M0 110V88Q50 70 100 88T200 82V110Z" fill="#0d080c"/><path d="M140 92V40M140 58l-18-16M140 50l20-20M140 68l22-10M152 38l2-14M126 46l-12-2" stroke="#0d080c" stroke-width="5" fill="none"/>')},
  cyber:{nome:"Cyberpunk",acc:"#2fd3e0",desc:"Megacorporações, implantes e hackers numa cidade de neon.",
   tone:"Ágil e estiloso, com infiltração, hackeamento, tiroteios e traições",
   hook:"Uma cliente anônima oferece uma fortuna para recuperar um chip roubado de uma torre corporativa antes do amanhecer.",
-  races:["Humano","Ciborgue","Androide","Modificado","Clone","Holograma","Híbrido felino","Mutante"],classes:["Netrunner","Mercenário","Técnico","Médico de rua","Fixer","Samurai de rua","Piloto de fuga","Estrela do rock"],items:["Estimulante de cura","Celular criptografado","Créditos"],
+  races:["Humano","Ciborgue","Androide","Modificado","Clone","Holograma","Híbrido felino","Mutante"],classes:["Netrunner","Mercenário","Técnico","Médico de rua","Fixer","Samurai de rua","Piloto de fuga","Estrela do rock","Forjador do Caos"],items:["Estimulante de cura","Celular criptografado","Créditos"],
   art:art("#14082b","#5b1668",'<path d="M5 110V50h24v60ZM34 110V25h28v85ZM68 110V60h22v50ZM96 110V15h20v95ZM122 110V45h32v65ZM160 110V30h30v80Z" fill="#090612"/><path d="M40 35h5v5h-5zm11 0h5v5h-5zm-11 14h5v5h-5zm62-24h5v5h-5zm0 16h5v5h-5zm28 14h5v5h-5zm36-14h5v5h-5zm-10 18h5v5h-5z" fill="#2fd3e0"/><path d="M0 95H200" stroke="#ff3ea5" stroke-width="3"/>')},
  terror:{nome:"Terror e Mistério",acc:"#86c58a",desc:"Investigação, segredos antigos e coisas que não deveriam existir.",
   tone:"Lento e assustador, com investigação, pistas e suspense; combate é arriscado",
   hook:"Uma carta de um amigo desaparecido há um ano leva o grupo a um casarão isolado. A carta foi postada ontem.",
-  races:["Humano","Sensitivo","Médium","Marcado","Cético","Criança prodígio"],classes:["Detetive","Jornalista","Médico","Ocultista","Professor","Policial","Padre","Antiquário"],items:["Kit de cura","Lanterna","Caderno de pistas"],
+  races:["Humano","Sensitivo","Médium","Marcado","Cético","Criança prodígio"],classes:["Detetive","Jornalista","Médico","Ocultista","Professor","Policial","Padre","Antiquário","Forjador do Caos"],items:["Kit de cura","Lanterna","Caderno de pistas"],
   art:art("#0b1a1c","#2f4b43",'<circle cx="160" cy="28" r="13" fill="#cfe6c8" opacity=".8"/><path d="M55 110V55L100 25l45 30v55Z" fill="#060b0c"/><path d="M90 62h20v16H90z" fill="#e8d36a"/><path d="M100 62v16M90 70h20" stroke="#060b0c" stroke-width="2"/><path d="M0 98q50-10 100 0t100 0v12H0Z" fill="#9fb8ae" opacity=".25"/>')},
  espacial:{nome:"Ficção Científica",acc:"#8f9bff",desc:"Naves, planetas desconhecidos e alienígenas.",
   tone:"Aventura espacial, com exploração, diplomacia e combate",
   hook:"A nave do grupo capta um pedido de socorro de uma estação que, segundo os registros, foi destruída há 40 anos.",
-  races:["Humano","Alienígena","Androide","Mutante","Ciborgue","Reptiliano","Insectoide","Etéreo"],classes:["Piloto","Soldado","Engenheiro","Cientista","Diplomata","Contrabandista","Médico de bordo","Caçador de recompensas"],items:["Nanogel de cura","Comunicador","Créditos"],
+  races:["Humano","Alienígena","Androide","Mutante","Ciborgue","Reptiliano","Insectoide","Etéreo"],classes:["Piloto","Soldado","Engenheiro","Cientista","Diplomata","Contrabandista","Médico de bordo","Caçador de recompensas","Forjador do Caos"],items:["Nanogel de cura","Comunicador","Créditos"],
   art:art("#05071c","#232a63",'<circle cx="145" cy="75" r="40" fill="#b56b8f"/><ellipse cx="145" cy="75" rx="66" ry="11" fill="none" stroke="#f0c9a0" stroke-width="3" transform="rotate(-18 145 75)"/><path d="M30 55l38-14-10 14 10 14Z" fill="#e6e9ff"/><path d="M14 55h14" stroke="#ffb04d" stroke-width="5"/><g fill="#fff"><circle cx="20" cy="18" r="1.5"/><circle cx="80" cy="20" r="1"/><circle cx="110" cy="40" r="1.5"/><circle cx="175" cy="14" r="1"/><circle cx="60" cy="92" r="1"/></g>')}
 };
 let camp=own(CAMPS,store.get("camp")||"")?store.get("camp"):"medieval";
@@ -535,6 +539,7 @@ function pump(){
 function newPlayer(id,c){
   const attrs=Object.fromEntries(ATTRS.map(a=>[a,clamp(c.attrs&&c.attrs[a],8,18)]));
   const rc=own(RACES,c.race)?RACES[c.race]:null;if(rc)attrs[rc[0]]=Math.min(20,attrs[rc[0]]+2);
+  if(c.cls==="Artífice")c={...c,cls:"Forjador do Caos"};
   const kc=own(CLASSES,c.cls)?CLASSES[c.cls]:null;
   const hp=Math.max(8,20+mod(attrs.CON)*3);
   const name=str(c.name,30).trim()||"Aventureiro";
@@ -549,7 +554,7 @@ function newPlayer(id,c){
   if(![...CLASS_FITS,...fitNames(S.camp,S.mix)].includes(vis.outfit))vis.outfit=DEFAULT;
   const gearItems=[vis.weapon!==DEFAULT?vis.weapon:kc&&kc[3],vis.shield!==DEFAULT&&vis.shield!=="Nenhum"&&vis.shield].filter(Boolean).map(n=>({n,q:1}));
   return {id,name,race,cls,look,story:str(c.story,600),color:/^#[0-9a-f]{6}$/i.test(c.color)?c.color:"#e0a84e",attrs,hp,maxHp:hp,xp:0,
-    portrait:p,vis,skill:kc?kc[1]+": "+kc[2]+(own(EXTRA,c.cls)?" | "+EXTRA[c.cls][1]+": "+EXTRA[c.cls][2]:""):"",bio:str(c.bio,500),items:[...gearItems,{n:kit[0],q:2},{n:kit[1],q:kit[1]==="Ração"?3:1},{n:kit[2],q:/Ouro|prata|Créditos/.test(kit[2])?10:1}],x:1,y:1,online:true,acted:""};
+    portrait:p,vis,skill:kc?kc[1]+": "+kc[2]+(own(EXTRA,c.cls)?" | "+EXTRA[c.cls][1]+": "+EXTRA[c.cls][2]:""):"",bio:str(c.bio,500),items:[...gearItems,{n:kit[0],q:2},{n:kit[1],q:kit[1]==="Ração"?3:1},{n:kit[2],q:/Ouro|prata|Créditos/.test(kit[2])?10:1},...starterMaterials(cls)],x:1,y:1,online:true,acted:""};
 }
 function defaultMap(){
   const rows=[];for(let y=0;y<12;y++)rows.push(y===0||y===11?"#".repeat(16):"#"+".".repeat(14)+"#");
@@ -581,6 +586,8 @@ function handle(pid,m){
   }
   else if(m.t==="roll"){const res=!S.thinking&&playerRoll(p,m.attr);if(!res)return;m.tested=res==="test"}
   else if(m.t==="attack"){if(S.thinking||!playerAttack(p,str(m.foe,40)))return}
+  else if(m.t==="craft"){if(S.thinking||!Array.isArray(m.items)||!playerCraft(p,m.items.slice(0,3).map(n=>str(n,50))))return}
+  else if(m.t==="search"){if(S.thinking||!playerSearch(p))return}
   else if(m.t==="give"){if(!playerGive(p,str(m.item,50),str(m.to,20)))return}
   else if(m.t==="move"){
     const x=clamp(m.x,0,15),y=clamp(m.y,0,11);
@@ -605,7 +612,7 @@ function handle(pid,m){
   else return;
   sync();
   const active=turnPlayers();
-  if(["act","attack","roll"].includes(m.t)&&!busy&&!(S.tests||[]).some(t=>active.some(q=>q.id===t.pid))&&active.length&&((m.t==="roll"&&m.tested)||active.every(q=>q.acted)))runGM();
+  if(["act","attack","roll","craft","search"].includes(m.t)&&!busy&&!(S.tests||[]).some(t=>active.some(q=>q.id===t.pid))&&active.length&&((m.t==="roll"&&m.tested)||(active.every(q=>q.acted)&&(!["craft","search"].includes(m.t)||p.acted))))runGM();
 }
 
 /* ---------- regras da mesa: testes, combate, ações no mapa e mochila ---------- */
@@ -617,12 +624,13 @@ const turnPlayers=()=>Object.values(S.players).filter(q=>q.online&&q.hp>0);
 /* como o personagem ataca: alcance, atributo e dano saem da arma equipada */
 function weaponOf(p){
   const w=p.vis?.weapon,g=w&&w!==DEFAULT?gearInfo(w):null;
-  const look=g?g.look:({staff:"staff",book:"staff",cross:"staff",bow:"bow",crossbow:"crossbow",gun:"pistol",rifle:"rifle",deck:"pistol",dagger:"dagger",scythe:"scythe",mace:"mace",sword:"sword",broken:"sword"}[WEAPON[p.cls]]||"fist");
-  const range=["bow","crossbow","pistol","rifle","staff","wand"].includes(look)?6:look==="shotgun"?4:look==="spear"?2:1;
+  const look=g?g.look:({staff:"staff",book:"staff",cross:"staff",bow:"bow",crossbow:"crossbow",gun:"pistol",rifle:"rifle",deck:"pistol",wrench:"mace",dagger:"dagger",scythe:"scythe",mace:"mace",sword:"sword",broken:"sword"}[WEAPON[p.cls]]||"fist");
+  const made=g?.craft;
+  const range=made?made.range:["bow","crossbow","pistol","rifle","staff","wand"].includes(look)?6:look==="shotgun"?4:look==="spear"?2:1;
   const best=list=>list.reduce((a,b)=>p.attrs[b]>p.attrs[a]?b:a);
-  const attr=["staff","wand"].includes(look)?best(["INT","SAB","CAR"]):["bow","crossbow","pistol","rifle","shotgun"].includes(look)?"DES":["dagger","energy"].includes(look)?best(["FOR","DES"]):"FOR";
-  const m=String(g?g.effect:"").match(/(\d)d(\d+)/);
-  return {name:g?g.name:look==="fist"?"mãos":"arma da classe",range,attr,dice:m?+m[1]:1,sides:m?+m[2]:look==="fist"?4:6};
+  const attr=["staff","wand"].includes(look)?best(["INT","SAB","CAR"]):["bow","crossbow","pistol","rifle","shotgun"].includes(look)?"DES":["dagger","energy"].includes(look)?best(["FOR","DES"]):range>2?"DES":"FOR";
+  const dice=[...String(g?g.effect:"").matchAll(/(\d)d(\d+)/g)].map(m=>[+m[1],+m[2]]);
+  return {name:g?g.name:look==="fist"?"mãos":"arma da classe",range,attr,dice:dice.length?dice:[[1,look==="fist"?4:6]],made:!!made,area:!!g?.area,vamp:!!made?.vamp,precise:!!made?.precise};
 }
 const die=n=>1+Math.floor(Math.random()*n);
 const defense=f=>10+Math.min(6,Math.floor(f.vidaMax/10));
@@ -639,22 +647,38 @@ function playerRoll(p,attr){
   if(t){S.tests=S.tests.filter(x=>x!==t);p.acted="Fez o teste de "+ATTR_NAME[a]+(t.reason?" ("+t.reason+")":"")+": "+(ok?"SUCESSO":"FALHA")+" — narre a consequência"}
   return t?"test":true;
 }
+function hurtFoe(p,f,dmg,made){
+  f.vida=Math.max(0,f.vida-dmg);if(f.vida)return false;
+  const xp=made?30:20;S.foes.splice(S.foes.indexOf(f),1);(S.killed=S.killed||[]).push(norm(f.nome));p.xp+=xp;
+  log("sys","","☠️ "+f.nome+" foi derrotado! "+p.name+" ganhou "+xp+" XP"+(made?" (bônus de arma criada)":"")+".");
+  if(die(2)===1){const m=randomMaterial();addItem(p,m);log("sys","","🔩 "+f.nome+" deixou cair: "+m+".")}
+  return true;
+}
 function playerAttack(p,name){
   const f=S.foes.find(x=>x.nome===name),w=weaponOf(p);
   if(!f||p.hp<=0||p.acted||pendingOf(p.id)||apart(p,f)>w.range)return false;
-  const d=die(20),b=mod(p.attrs[w.attr]),cd=defense(f),hit=d===20||(d!==1&&d+b>=cd);
-  let dmg=0;if(hit){for(let i=0;i<w.dice*(d===20?2:1);i++)dmg+=die(w.sides);dmg=Math.max(1,dmg+Math.max(0,b))}
+  const d=die(20),b=mod(p.attrs[w.attr]),cd=defense(f)-(w.precise?3:0),hit=d===20||(d!==1&&d+b>=cd);
+  let dmg=0;if(hit){for(const [n,sides] of w.dice)for(let i=0;i<n*(d===20?2:1);i++)dmg+=die(sides);dmg=Math.max(1,dmg+Math.max(0,b))}
   log("act",p.name,"Ataca "+f.nome+" com "+w.name+".");
   log("sys","","🎲 "+d+signed(b)+" = "+(d+b)+" contra defesa "+cd+" — "+(hit?"ACERTOU, "+dmg+" de dano"+(d===20?" (crítico!)":""):"ERROU"));
   showRoll(p.name,"Ataque em "+f.nome,d,b,cd,hit,hit?dmg+" de dano":"");
-  let dead=false;
-  if(hit){f.vida=Math.max(0,f.vida-dmg);if(!f.vida){dead=true;S.foes.splice(S.foes.indexOf(f),1);(S.killed=S.killed||[]).push(norm(f.nome));p.xp+=20;log("sys","","☠️ "+f.nome+" foi derrotado! "+p.name+" ganhou 20 XP.")}}
-  p.acted="Atacou "+f.nome+" (já resolvido pelas regras: "+(hit?dead?"derrotou o alvo":"causou "+dmg+" de dano":"errou")+"; só narre)";
+  let dead=false;const extra=[];
+  if(hit){
+    const near=w.area?S.foes.filter(o=>o!==f&&apart(o,f)<=1):[];
+    dead=hurtFoe(p,f,dmg,w.made);
+    if(w.vamp&&p.hp<p.maxHp){const heal=Math.min(p.maxHp-p.hp,Math.ceil(dmg/2));p.hp+=heal;log("sys","","🩸 "+p.name+" recupera "+heal+" de vida com "+w.name+".")}
+    for(const o of near){const half=Math.ceil(dmg/2);log("sys","","💥 "+o.nome+" também foi atingido: "+half+" de dano.");hurtFoe(p,o,half,w.made);extra.push(o.nome)}
+  }
+  if(w.made){
+    const it=p.items.find(i=>i.n===w.name);
+    if(it&&--it.u<=0){takeItem(p,w.name);log("sys","","💔 A arma "+w.name+" de "+p.name+" quebrou!")}
+  }
+  p.acted="Atacou "+f.nome+" (já resolvido pelas regras: "+(hit?dead?"derrotou o alvo":"causou "+dmg+" de dano":"errou")+(extra.length?", atingindo também "+extra.join(", "):"")+"; só narre)";
   return true;
 }
 function playerGive(p,item,to){
   const q=S.players[to],it=p.items.find(i=>i.n===item);if(!q||q===p||!it)return false;
-  const has=q.items.find(i=>i.n===item);has?has.q++:q.items.push({n:item,q:1});
+  const has=q.items.find(i=>i.n===item);if(has){has.q++;if(it.u)has.u=(has.u||0)+it.u}else q.items.push({n:item,q:1,...(it.u?{u:it.u}:{})});
   if(--it.q<=0){p.items.splice(p.items.indexOf(it),1);unequip(p,item)}
   log("sys","","🤝 "+p.name+" entregou "+item+" para "+q.name+".");return true;
 }
@@ -752,12 +776,13 @@ function drawActions(){
     for(const n of S.npcs||[])if(apart(p,n)<=2)add("💬 Falar com "+n.nome,()=>{$("#act").value="Digo para "+n.nome+": ";$("#act").focus()});
     const spots=(S.map.locais||[]).filter(l=>apart(p,l)<=1);for(const l of spots)add("🔍 Examinar "+l.nome,()=>say("Examino com atenção: "+l.nome+"."));
     if(!spots.length&&[-1,0,1].some(dy=>[-1,0,1].some(dx=>S.map.rows[p.y+dy]?.[p.x+dx]==="C")))add("🧰 Abrir o baú",()=>say("Abro o baú ao meu lado."));
+    if(canSearch(p))add("🔎 Vasculhar",()=>send({t:"search"}));
     add("👀 Observar ao redor",()=>say("Observo o lugar com cuidado, procurando algo fora do comum."));
   }
   const wait=turnPlayers().filter(q=>!q.acted);
   $("#turn").textContent=S.thinking?"O mestre está pensando...":p.acted&&wait.length?"Falta agir: "+wait.map(q=>q.name).join(", "):"";
   $("#bBag").textContent="🎒 Mochila ("+p.items.reduce((a,i)=>a+(i.q>0),0)+")";
-  drawBag();
+  drawBag();drawShop();
 }
 function drawBag(){
   const box=$("#bag");box.classList.toggle("hide",!bagOpen);if(!bagOpen)return;
@@ -766,9 +791,9 @@ function drawBag(){
   if(!p.items.length)list.append(el("p","Sua mochila está vazia.","mut"));
   for(const it of p.items){
     const g=gearInfo(it.n),wear=g&&g.type!=="item",on=wear&&Object.values(p.vis||{}).includes(it.n),row=el("div",null,"bagItem");
-    const info=el("div",null,"grow");info.append(el("b",(g?.rare?"✨ ":wear?g.type==="escudo"?"🛡️ ":"⚔️ ":/cura/i.test(it.n)?"🧪 ":"📦 ")+it.q+"x "+it.n+(on?" (equipado)":"")));if(g)info.append(el("div",g.effect,"mut"));row.append(info);
+    const info=el("div",null,"grow");info.append(el("b",(g?.rare?"✨ ":wear?g.type==="escudo"?"🛡️ ":"⚔️ ":/cura/i.test(it.n)?"🧪 ":isMaterial(it.n)?"🔩 ":"📦 ")+it.q+"x "+it.n+(on?" (equipado)":"")+(it.u?" · "+it.u+" usos":"")));if(g)info.append(el("div",g.effect,"mut"));row.append(info);
     const btn=(t,m)=>row.append(button(t,()=>send(m),"small"));
-    if(wear){if(!on)btn("Equipar",{t:"equip",item:it.n})}else btn("Usar",{t:"use",item:it.n});
+    if(wear){if(!on)btn("Equipar",{t:"equip",item:it.n})}else if(!isMaterial(it.n))btn("Usar",{t:"use",item:it.n});
     if(others.length){const s=el("select");s.style.width="auto";s.add(new Option("Dar para…",""));for(const q of others)s.add(new Option(q.name,q.id));s.onchange=()=>{if(s.value)send({t:"give",item:it.n,to:s.value})};row.append(s)}
     btn("Descartar",{t:"drop",item:it.n});list.append(row);
   }
@@ -776,6 +801,216 @@ function drawBag(){
 function initPlay(){
   $("#bBag").onclick=()=>{bagOpen=!bagOpen;drawBag()};$("#bagClose").onclick=()=>{bagOpen=false;drawBag()};
   $("#dice").onclick=()=>$("#dice").className="hide";
+}
+
+/* ---------- oficina: armas combinadas (junte dois materiais, role Sabedoria) ---------- */
+const CRAFT={
+  medieval:{m:["Tábua de carvalho","Pregos enferrujados","Corrente pesada","Óleo de lamparina","Corda","Lâmina velha","Balde de ferro","Colmeia"],r:[
+    /* nome, materiais, nível, visual, alcance, dano, área, texto, cor */
+    ["Porrete Cravejado",0,1,1,"mace",1,"1d8",0,"simples e brutal"],
+    ["Lança de Fazendeiro",0,5,1,"spear",2,"1d8",0,"mantém o inimigo longe"],
+    ["Mangual de Balde",2,6,2,"mace",1,"2d6",1,"gira e atinge quem estiver junto"],
+    ["Archote Incendiário",0,3,2,"mace",1,"1d8 + 1d6",0,"queima o alvo","#ff8a30"],
+    ["Foice de Arremesso",4,5,2,"scythe",3,"2d6",0,"volta puxada pela corda"],
+    ["Funda de Marimbondos",7,4,3,"bow",6,"2d6",1,"o enxame ataca o grupo","#ffd24a"],
+    ["Jarro Explosivo",3,1,3,"mace",4,"2d8",1,"estilhaços e fogo","#ff6a2a"]]},
+  sombria:{m:["Osso longo","Cravos de caixão","Arame farpado","Corrente de cova","Foice quebrada","Vela negra","Sal consagrado","Sangue coagulado"],r:[
+    ["Fêmur Cravejado",0,1,1,"mace",1,"1d8",0,"osso e ferro"],
+    ["Açoite de Espinhos",3,2,1,"spear",2,"1d8",0,"rasga à distância de um passo"],
+    ["Ceifadora de Ossos",0,4,2,"scythe",1,"2d6",0,"lâmina longa e cruel"],
+    ["Turíbulo em Chamas",3,5,2,"mace",2,"2d6",1,"espalha fogo negro","#a05aff"],
+    ["Bomba de Sal Bento",6,5,2,"mace",4,"2d6",1,"fere os mortos-vivos","#e8f4ff"],
+    ["Lâmina Sedenta",4,7,3,"scythe",1,"2d8 + 1d6",0,"bebe o sangue do alvo","#d1203a"],
+    ["Coroa de Arame",2,1,3,"greataxe",1,"2d8",1,"varre tudo em volta"]]},
+  cyber:{m:["Bateria industrial","Cano de aço","Cabo de cobre","Lâmina de corte","Motor de drone","Chip queimado","Pistola de pregos","Extintor"],r:[
+    ["Bastão de Choque",1,0,1,"baton",1,"1d8 + 1d4",0,"descarga a cada golpe","#4fd8ff"],
+    ["Serra-Lâmina",4,3,1,"sword",1,"1d10",0,"lâmina motorizada"],
+    ["Luvas Tesla",2,0,2,"dagger",1,"2d6",1,"o arco salta entre alvos","#7ab8ff"],
+    ["Rebitadora Turbo",6,0,2,"pistol",6,"2d6",0,"pregos em rajada"],
+    ["Canhão de Espuma",7,1,2,"shotgun",4,"2d6",1,"congela quem estiver junto","#bff4ff"],
+    ["Drone Retalhador",4,5,3,"rifle",6,"2d8",1,"voa e corta o grupo","#ff3d8a"],
+    ["Rifle de Pulso Caseiro",5,0,3,"rifle",6,"2d8 + 1d6",0,"frita implantes","#39ffb0"]]},
+  terror:{m:["Cabo de vassoura","Serrote","Garrafa vazia","Querosene","Atiçador de lareira","Pilhas","Crucifixo de prata","Pólvora"],r:[
+    ["Lança de Serrote",0,1,1,"spear",2,"1d10",0,"dentes na ponta do cabo"],
+    ["Atiçador Eletrificado",4,5,1,"baton",1,"1d8 + 1d4",0,"fios soltando faíscas","#ffe066"],
+    ["Coquetel Incendiário",2,3,2,"mace",4,"2d6",1,"vidro e fogo","#ff7a2a"],
+    ["Estaca de Prata",0,6,2,"dagger",1,"2d8",0,"contra o que não deveria existir","#dfe8ff"],
+    ["Lampião Relâmpago",3,5,2,"wand",4,"2d6",1,"o clarão atordoa","#fff2a8"],
+    ["Bacamarte Caseiro",4,7,3,"shotgun",4,"2d8 + 1d6",1,"um disparo ensurdecedor"],
+    ["Serra Sagrada",1,6,3,"greatsword",1,"2d10",0,"lâmina abençoada","#ffe8a8"]]},
+  espacial:{m:["Barra de liga","Sucata de robô","Broca de mineração","Célula de plasma","Emissor laser","Tubo de refrigeração","Cilindro de oxigênio","Núcleo de gravidade"],r:[
+    ["Porrete de Liga",0,1,1,"mace",1,"1d10",0,"pesado mesmo em baixa gravidade"],
+    ["Lança-Broca",0,2,1,"spear",2,"1d10",0,"perfura blindagem"],
+    ["Sabre Térmico",4,3,2,"energy",1,"2d8",0,"corta metal","#ff5a4a"],
+    ["Criopistola",5,3,2,"pistol",6,"2d6",0,"rajada congelante","#8fe8ff"],
+    ["Bazuca de Vácuo",6,5,2,"shotgun",4,"2d6",1,"explosão de pressão"],
+    ["Rifle de Sucata",4,1,3,"rifle",6,"2d8 + 1d6",0,"feio e muito forte","#7dff6a"],
+    ["Martelo Gravitacional",7,0,3,"greataxe",1,"2d10",1,"puxa e esmaga o grupo","#b07aff"]]}
+};
+/* mais peças e combinações: [nome, peças, nível, visual, alcance, dano, efeitos, texto, cor] — nível 4 = suprema (só Forjador do Caos) */
+const MORE={
+  medieval:{m:["Ferradura","Ervas venenosas"],r:[
+    ["Martelo de Ferraduras",[0,8],1,"mace",1,"1d10","","pancada que dá sorte"],
+    ["Boleadeira de Ferro",[4,8],1,"bow",4,"1d8","","gira e voa nas pernas"],
+    ["Dardos Envenenados",[9,1],2,"dagger",4,"1d6 + 1d6","precisa","acha as frestas da armadura","#8fe05a"],
+    ["Lâmina Peçonhenta",[5,9],2,"dagger",1,"1d8 + 1d6","","veneno no fio","#8fe05a"],
+    ["Flagelo de Pregos",[2,1],2,"mace",2,"2d6","","corrente que alcança longe"],
+    ["Barril Estourador",[6,3],2,"mace",3,"3d8","area bomba","um estrondo só","#ff7a2a"],
+    ["Martelo do Trovão",[0,2,8],4,"greataxe",1,"3d8","area","o chão treme","#ffe066"],
+    ["Enxame da Rainha",[7,9,4],4,"bow",6,"3d6","area","vespas com veneno","#c8ff4a"]]},
+  sombria:{m:["Presas de besta","Lanterna de alma"],r:[
+    ["Machado de Presas",[0,8],1,"axe",1,"1d10","","morde de volta"],
+    ["Estaca Salgada",[1,6],1,"dagger",1,"1d8","precisa","fura o que é profano"],
+    ["Lanterna Ceifadora",[9,3],2,"mace",2,"2d6","area","luz que queima almas","#7dffd0"],
+    ["Garra Vampírica",[8,7],2,"dagger",1,"1d8 + 1d4","vamp","devolve a vida roubada","#d1203a"],
+    ["Besta de Ossos",[0,2],2,"crossbow",6,"2d6","","dispara lascas de osso"],
+    ["Coração em Chamas",[7,5],2,"mace",4,"3d8","area bomba","um ritual que explode","#ff3a2a"],
+    ["Colheita Final",[0,4,7],4,"scythe",2,"3d8","vamp","a morte cobra o preço","#d1203a"],
+    ["Julgamento",[6,9,3],4,"greatsword",1,"3d8","area","luz contra a escuridão","#fff2c0"]]},
+  cyber:{m:["Núcleo magnético","Injetor químico"],r:[
+    ["Lança Magnética",[1,8],1,"spear",2,"1d10","","puxa metal"],
+    ["Faca de Cabo Vivo",[2,3],1,"dagger",1,"1d8","","fio energizado","#4fd8ff"],
+    ["Pistola de Toxina",[6,9],2,"pistol",6,"1d6 + 1d6","precisa","agulhas que passam a blindagem","#39ffb0"],
+    ["Punho Magnético",[8,0],2,"mace",1,"2d8","","soco de locomotiva","#7ab8ff"],
+    ["Granada de Pulso",[5,8],2,"mace",4,"3d8","area bomba","apaga tudo em volta","#4fd8ff"],
+    ["Lâmina Drenante",[3,9],2,"sword",1,"1d10","vamp","injeta em você o que tira","#ff3d8a"],
+    ["Motosserra de Plasma",[4,3,0],4,"greataxe",1,"3d8","area","corta até blindagem","#ff3d8a"],
+    ["Canhão Trilho de Beco",[1,8,0],4,"rifle",6,"4d8","precisa","um tiro atravessa paredes","#39ffb0"]]},
+  terror:{m:["Navalha","Frasco de éter"],r:[
+    ["Baioneta de Vassoura",[0,8],1,"spear",2,"1d8 + 1d4","","improviso de trincheira"],
+    ["Marreta de Lareira",[4,2],1,"mace",1,"1d10","","ferro e vidro"],
+    ["Dardo de Éter",[9,2],2,"wand",4,"1d6 + 1d4","precisa","deixa o alvo tonto","#b8f0ff"],
+    ["Bomba de Garrafa",[2,7],2,"mace",4,"3d8","area bomba","pavio curto","#ff7a2a"],
+    ["Borrifador de Fogo",[3,9],2,"shotgun",4,"2d6","area","nuvem em chamas","#ff9a3a"],
+    ["Navalha Benta",[8,6],2,"dagger",1,"1d10","vamp","a fé devolve as forças","#ffe8a8"],
+    ["Lança-Chamas de Porão",[3,2,4],4,"shotgun",4,"3d8","area","nada sobra no escuro","#ff5a1a"],
+    ["Caçadora de Sombras",[6,7,0],4,"rifle",6,"3d10","precisa","balas de prata","#dfe8ff"]]},
+  espacial:{m:["Cultura alienígena","Bateria de íons"],r:[
+    ["Chicote Iônico",[1,9],1,"spear",2,"1d8 + 1d4","","estala no vácuo","#7ab8ff"],
+    ["Punho Perfurador",[2,9],1,"dagger",1,"1d10","","broca no soco"],
+    ["Lançador de Esporos",[8,5],2,"shotgun",4,"2d6","area","nuvem viva","#9aff6a"],
+    ["Granada de Núcleo",[7,3],2,"mace",4,"3d10","area bomba","implode e depois explode","#b07aff"],
+    ["Agulhador Simbionte",[8,1],2,"pistol",6,"1d8 + 1d4","vamp","alimenta o dono","#9aff6a"],
+    ["Arco de Íons",[4,9],2,"bow",6,"2d6","precisa","flechas que furam escudos","#4fd8ff"],
+    ["Serra Orbital",[2,7,9],4,"greataxe",1,"3d8","area","disco em órbita","#b07aff"],
+    ["Canhão Aniquilador",[4,3,0],4,"rifle",6,"3d10","area","o fim do convés","#ff5a4a"]]}
+};
+/* classes com jeito para montar coisas */
+const CRAFTERS={"Forjador do Caos":4,"Técnico":3,"Engenheiro":3,"Alquimista":3,"Ladino":2,"Contrabandista":2,"Antiquário":2,"Professor":2,"Cientista":2};
+const RECIPES=[];
+for(const [camp,c] of Object.entries(CRAFT)){
+  const base=c.r.map(x=>[x[0],[x[1],x[2]],x[3],x[4],x[5],x[6],x[7]?"area":"",x[8],x[9]]);
+  c.m.push(...MORE[camp].m);
+  for(const [name,idx,tier,look,range,dmg,fx,text,color] of [...base,...MORE[camp].r])
+    RECIPES.push({camp,name,mats:idx.map(i=>c.m[i]),tier,look,range,dmg,text,color:color||"",area:fx.includes("area"),vamp:fx.includes("vamp"),precise:fx.includes("precisa"),bomb:fx.includes("bomba")});
+}
+const MATERIALS=Object.values(CRAFT).flatMap(c=>c.m);
+const STAR=" ★",CD_TIER=[0,10,13,16,17],USES=[0,8,7,6,8];
+const isArtificer=p=>p.cls==="Forjador do Caos"||p.cls==="Artífice";
+const usesOf=(p,r,great)=>Math.ceil((r.bomb?(great?2:1):USES[r.tier]+(great?4:0))*(isArtificer(p)?1.5:1));
+const isMaterial=n=>MATERIALS.includes(n);
+const campKey=()=>own(CRAFT,S?.camp||"")?S.camp:"medieval";
+const recipeList=()=>S.mix?[...RECIPES].sort((a,b)=>(b.camp===campKey())-(a.camp===campKey())):RECIPES.filter(r=>r.camp===campKey());
+const findCraft=n=>RECIPES.find(r=>r.name===String(n||"").replace(STAR,""));
+function craftGear(name){
+  const r=findCraft(name);if(!r)return null;
+  const star=String(name).endsWith(STAR);
+  return {name,type:"arma",look:r.look,color:r.color,craft:r,area:r.area,effect:"dano "+r.dmg+(star?" + 1d6":"")+(r.range>1?", alcance "+r.range:"")+(r.area?", atinge quem está junto":"")+(r.vamp?", cura quem ataca":"")+(r.precise?", fura defesa":"")+(r.bomb?", explode (uso único)":"")+" · "+r.text};
+}
+const levelOf=p=>1+Math.floor(p.xp/100);
+const knows=(p,r)=>isArtificer(p)||r.tier===1||(p.recipes||[]).includes(r.name)||(r.tier===2&&(p.attrs.SAB>=14||levelOf(p)>=2))||(r.tier===3&&levelOf(p)>=4);
+const qtyOf=(p,n)=>p.items.find(i=>i.n===n)?.q||0;
+const craftBonus=p=>mod(p.attrs.SAB)+(CRAFTERS[p.cls]||0);
+const recipeOf=(p,list)=>recipeList().find(r=>(r.tier<4||isArtificer(p))&&r.mats.length===list.length&&r.mats.every(m=>list.includes(m)));
+const pieces=p=>isArtificer(p)?3:2;
+const cdOf=(p,r)=>CD_TIER[r.tier]+(knows(p,r)?0:2);
+function addItem(p,n,q=1){const h=p.items.find(i=>i.n===n);h?h.q+=q:p.items.push({n,q})}
+function takeItem(p,n){const h=p.items.find(i=>i.n===n);if(!h)return;if(--h.q<=0){p.items.splice(p.items.indexOf(h),1);unequip(p,n)}}
+const busyTurn=p=>S.foes.length>0&&!!p.acted;
+function playerCraft(p,list){
+  list=[...new Set(list)];
+  if(p.hp<=0||list.length<2||list.length>pieces(p)||pendingOf(p.id)||busyTurn(p)||!list.every(n=>qtyOf(p,n)))return false;
+  const r=recipeOf(p,list),parts=list.join(" + ");
+  if(!r){log("sys","","🛠️ "+p.name+" tentou juntar "+parts+", mas as peças não encaixam. Nada foi perdido.");return true}
+  const d=die(20),bonus=craftBonus(p),cd=cdOf(p,r),ok=d===20||(d!==1&&d+bonus>=cd),great=ok&&(d===20||d+bonus>=cd+5);
+  showRoll(p.name,"Montar "+(knows(p,r)?r.name:"algo novo"),d,bonus,cd,ok);
+  const head="🛠️ "+p.name+" junta "+parts+": "+d+signed(bonus)+" = "+(d+bonus)+" (precisa "+cd+") — ";
+  if(ok){
+    const name=r.name+(great?STAR:""),uses=usesOf(p,r,great);
+    list.forEach(n=>takeItem(p,n));
+    const h=p.items.find(i=>i.n===name);if(h)h.u=(h.u||0)+uses;else p.items.push({n:name,q:1,u:uses});
+    if(!(p.recipes||[]).includes(r.name))(p.recipes=p.recipes||[]).push(r.name);
+    p.vis={...VIS,...(p.vis||{}),weapon:name};
+    log("sys","",head+(great?"OBRA-PRIMA! ":"SUCESSO! ")+"Criou "+name+" ("+uses+" usos) e já está na mão.");
+  }else{
+    const lost=d===1?(isArtificer(p)?[list[die(list.length)-1]]:list):isArtificer(p)?[]:[list[die(list.length)-1]];lost.forEach(n=>takeItem(p,n));
+    log("sys","",head+"FALHA. "+(lost.length?"Perdeu "+lost.join(" e ")+".":"O Forjador do Caos salvou todas as peças."));
+  }
+  if(S.foes.length)p.acted=(ok?"Montou a arma "+r.name:"Tentou montar uma arma e falhou")+" no meio do combate (já resolvido; só narre)";
+  return true;
+}
+const squareKey=p=>S.map.name+":"+p.x+","+p.y;
+const SEARCH_MAX=8;
+const canSearch=p=>!(S.searched||[]).includes(squareKey(p))&&((S.found||{})[S.map.name]||0)<SEARCH_MAX;
+function randomMaterial(){
+  const camps=S.mix&&die(3)===1?Object.keys(CRAFT):[campKey()];
+  const list=CRAFT[camps[die(camps.length)-1]].m;return list[die(list.length)-1];
+}
+function playerSearch(p){
+  if(p.hp<=0||pendingOf(p.id)||busyTurn(p)||!canSearch(p))return false;
+  const d=die(20),bonus=mod(p.attrs.SAB),total=d+bonus,base=d===20?3:total>=15?2:d!==1&&total>=8?1:0,n=base&&base+(isArtificer(p)?1:0);
+  (S.searched=S.searched||[]).push(squareKey(p));if(S.searched.length>200)S.searched.shift();
+  showRoll(p.name,"Vasculhar",d,bonus,8,n>0,n?n+" achado"+(n>1?"s":""):"");
+  const got=[];for(let i=0;i<n;i++){const m=randomMaterial();addItem(p,m);got.push(m)}
+  if(n){S.found=S.found||{};S.found[S.map.name]=(S.found[S.map.name]||0)+1}
+  log("sys","","🔎 "+p.name+" vasculha o local ("+d+signed(bonus)+" = "+total+"): "+(n?"achou "+got.join(", ")+".":"não achou nada útil."));
+  if(S.foes.length)p.acted="Vasculhou o local no meio do combate (já resolvido; só narre)";
+  return true;
+}
+/* kit inicial: as duas peças de uma receita simples e mais uma sobra */
+function starterMaterials(cls){
+  const simple=RECIPES.filter(r=>r.camp===campKey()&&r.tier===1),first=die(simple.length)-1,list=[...simple[first].mats,randomMaterial()],out=[];
+  if(cls==="Forjador do Caos")list.push(...simple[(first+1)%simple.length].mats,randomMaterial());
+  for(const n of list){const h=out.find(i=>i.n===n);h?h.q++:out.push({n,q:1})}
+  return out;
+}
+
+/* ----- tela da oficina ----- */
+let shopOpen=false,picks=[];
+function drawShop(){
+  const box=$("#shop");box.classList.toggle("hide",!shopOpen);if(!shopOpen)return;
+  const p=S.players[me],body=$("#shopBody");body.textContent="";
+  const mats=p.items.filter(i=>isMaterial(i.n));
+  picks=picks.filter(n=>qtyOf(p,n)).slice(-pieces(p));
+  const bonus=craftBonus(p);
+  body.append(el("div","Seu bônus de montagem: "+(bonus>=0?"+":"")+bonus+" (Sabedoria"+(CRAFTERS[p.cls]?" + habilidade de "+p.cls:"")+")","mut"));
+  const row=el("div",null,"row");
+  for(const m of mats){const b=button("🔩 "+m.q+"x "+m.n,()=>{picks=picks.includes(m.n)?picks.filter(n=>n!==m.n):[...picks,m.n].slice(-pieces(p));drawShop()},"small");b.setAttribute("aria-pressed",picks.includes(m.n));row.append(b)}
+  body.append(el("b",isArtificer(p)?"1. Escolha dois ou três materiais":"1. Escolha dois materiais"),mats.length?row:el("p","Você não tem materiais. Vasculhe o lugar para encontrar.","mut"));
+  const bench=el("div",null,"bench"),blocked=pendingOf(me)||busyTurn(p)||S.thinking||p.hp<=0;
+  if(picks.length>=2){
+    const r=recipeOf(p,picks),known=r&&knows(p,r),cd=r?cdOf(p,r):0;
+    const chance=r?Math.round(Math.min(19,Math.max(1,21-(cd-bonus)))*5):0;
+    bench.append(el("b",known?"⚔️ "+r.name:"❓ Combinação que você não conhece"));
+    if(known)bench.append(el("div",craftGear(r.name).effect+" · "+usesOf(p,r,false)+" usos","mut"),el("div","Precisa tirar "+cd+" com o bônus · chance de "+chance+"%"));
+    else bench.append(el("div","Pode virar uma arma nova, ou as peças podem não encaixar.","mut"));
+    const go=button("🛠️ Montar",()=>{send({t:"craft",items:picks})},"pri");go.disabled=!!blocked;bench.append(go);
+  }else bench.append(el("span","Toque em dois materiais para ver o que dá para montar.","mut"));
+  const find=button(canSearch(p)?"🔎 Vasculhar este local":"🔎 Nada mais aqui (ande para outra casa)",()=>send({t:"search"}));find.disabled=!!blocked||!canSearch(p);
+  body.append(bench,find,el("b","2. Cartas de combinação"));
+  for(const r of recipeList()){
+    const locked=r.tier===4&&!isArtificer(p),known=!locked&&knows(p,r),card=el("div",null,"bagItem"),info=el("div",null,"grow"),ready=r.mats.every(m=>qtyOf(p,m));
+    const stars=r.tier===4?" 👑 Suprema":" "+"⭐".repeat(r.tier);
+    if(known){info.append(el("b",(ready?"✅ ":"")+r.name+stars),el("div",r.mats.join(" + "),"mut"),el("div",craftGear(r.name).effect,"mut"));}
+    else info.append(el("b","🔒 ???"+stars),el("div",r.mats[0]+" + ??? · "+(locked?"só o Forjador do Caos consegue montar":(r.tier===2?"Sabedoria 14 ou nível 2":"nível 4")+" (ou descubra testando)"),"mut"));
+    card.append(info);
+    if(known&&ready)card.append(button("Selecionar",()=>{picks=[...r.mats];drawShop();$("#shopBody").parentElement.scrollTop=0},"small"));
+    body.append(card);
+  }
+}
+function initShop(){
+  $("#bShop").onclick=()=>{shopOpen=!shopOpen;bagOpen=false;drawBag();drawShop()};
+  $("#shopClose").onclick=()=>{shopOpen=false;drawShop()};
 }
 
 /* ---------- mestre IA ---------- */
@@ -832,6 +1067,7 @@ TESTES DE DADO: quando a ação de um jogador for arriscada ou incerta (escalar,
 COMBATE: ataques dos jogadores já chegam resolvidos pelas regras (acerto, dano e vida dos inimigos). Não mude esses números; apenas narre. No seu turno, os inimigos se movem no mapa e atacam (use "vida" negativa nos jogadores). Dê nomes diferentes a cada inimigo ("Goblin 1", "Goblin 2").
 MAPA: tudo que importa na narração precisa existir no mapa: inimigos, pessoas ("npcs") e lugares ou objetos ("locais"), com x e y em casas livres. Quando um personagem encontrar, gastar ou perder algo, registre em "ganha" ou "perde" (nunca só na narração).
 Equipamento: use o dano e a defesa de cada item como guia para as consequências. ${S.mix?"A mesa permite misturar itens de épocas diferentes.":"Respeite a época da campanha: não crie armas ou tecnologia de outra época."}
+Oficina: os jogadores criam armas juntando materiais (o jogo resolve a rolagem, os usos e a quebra; não crie essas armas por "ganha"). Você pode espalhar materiais como achados ou recompensa, com estes nomes exatos em "ganha": ${CRAFT[campKey()].m.join(", ")}. Descreva no cenário coisas que sugiram onde procurar.
 Itens raros que você pode colocar na história como recompensa de desafios difíceis, chefes ou segredos (com parcimônia, no máximo um a cada várias cenas, nunca porque o jogador pediu). Entregue por "ganha" com o nome exato: ${rareList(S.camp,S.mix).map(r=>r[0]+" ["+r[1]+": "+r[3]+"]").join("; ")}.
 Jogadores: ${JSON.stringify(players)}
 Inimigos: ${JSON.stringify(S.foes)}
@@ -1061,8 +1297,8 @@ function render(){
     if(p.skill)c.append(el("div","✨ "+p.skill,"mut"));
     for(const it of p.items){
       const r=el("div",null,"item"),g=gearInfo(it.n),wear=g&&g.type!=="item",on=wear&&Object.values(p.vis||{}).includes(it.n);
-      const label=el("span",(g?.rare?"✨ ":"")+it.q+"x "+it.n+(on?" ✓":""));if(g){label.title=g.effect;label.append(el("div",g.effect,"mut"))}r.append(label);
-      if(p.id===me)for(const [t,l] of [...(wear?(on?[]:[["equip","Equipar"]]):[["use","Usar"]]),["drop","✕"]]){const b=el("button",l,"small");b.onclick=()=>send({t,item:it.n});r.append(b)}
+      const label=el("span",(g?.rare?"✨ ":"")+it.q+"x "+it.n+(on?" ✓":"")+(it.u?" ("+it.u+" usos)":""));if(g){label.title=g.effect;label.append(el("div",g.effect,"mut"))}r.append(label);
+      if(p.id===me)for(const [t,l] of [...(wear?(on?[]:[["equip","Equipar"]]):isMaterial(it.n)?[]:[["use","Usar"]]),["drop","✕"]]){const b=el("button",l,"small");b.onclick=()=>send({t,item:it.n});r.append(b)}
       c.append(r);
     }
     party.append(c);
@@ -1124,16 +1360,16 @@ function scene(id){
 function background(id){if(own(CAMPS,id)){$("#bg").innerHTML=scene(id);document.documentElement.style.setProperty("--acc",CAMPS[id].acc)}}
 
 /* ---------- avatar desenhado ---------- */
-const GEAR={"Bardo":"feather",Paladino:"halo",Druida:"leaves",Alquimista:"goggles",Assassino:"mask",Necromante:"hood","Samurai de rua":"band","Piloto de fuga":"cap","Estrela do rock":"shades",Policial:"cap",Padre:"",Antiquário:"glasses",Contrabandista:"brim","Médico de bordo":"cross","Caçador de recompensas":"visor",Guerreiro:"helm","Mago":"wizard",Ladino:"hood","Clérigo":"halo",Arqueiro:"feather","Caçador de monstros":"brim","Cavaleiro caído":"helm",Bruxo:"horns",Inquisidor:"brim",Ceifador:"hood",
+const GEAR={"Bardo":"feather",Paladino:"halo",Druida:"leaves",Alquimista:"goggles","Forjador do Caos":"goggles",Assassino:"mask",Necromante:"hood","Samurai de rua":"band","Piloto de fuga":"cap","Estrela do rock":"shades",Policial:"cap",Padre:"",Antiquário:"glasses",Contrabandista:"brim","Médico de bordo":"cross","Caçador de recompensas":"visor",Guerreiro:"helm","Mago":"wizard",Ladino:"hood","Clérigo":"halo",Arqueiro:"feather","Caçador de monstros":"brim","Cavaleiro caído":"helm",Bruxo:"horns",Inquisidor:"brim",Ceifador:"hood",
  Netrunner:"visor","Mercenário":"mask","Técnico":"goggles","Médico de rua":"cross",Fixer:"shades",Detetive:"brim",Jornalista:"cap","Médico":"cross",Ocultista:"hood",Professor:"glasses",
  Piloto:"goggles",Soldado:"helm",Engenheiro:"cap","Cientista":"glasses",Diplomata:"halo"};
 /* corpo inteiro: traje e arma de cada classe */
-const OUTFIT={armor:["Paladino","Samurai de rua","Policial","Guerreiro","Cavaleiro caído","Soldado"],robe:["Druida","Necromante","Padre","Mago","Bruxo","Clérigo","Ocultista","Ceifador","Diplomata"],leather:["Bardo","Assassino","Piloto de fuga","Contrabandista","Caçador de recompensas","Ladino","Arqueiro","Caçador de monstros","Mercenário","Piloto"],work:["Alquimista","Médico de bordo","Técnico","Engenheiro","Médico de rua","Médico","Cientista"]};
-const WEAPON={"Bardo":"lute","Paladino":"sword","Druida":"staff","Alquimista":"flask","Assassino":"dagger","Necromante":"staff","Samurai de rua":"sword","Piloto de fuga":"wrench","Estrela do rock":"lute","Policial":"mace","Padre":"cross","Antiquário":"lens","Contrabandista":"gun","Médico de bordo":"case","Caçador de recompensas":"rifle","Guerreiro":"sword","Mago":"staff",Ladino:"dagger","Clérigo":"mace",Arqueiro:"bow","Caçador de monstros":"crossbow","Cavaleiro caído":"broken",Bruxo:"book",Inquisidor:"mace",Ceifador:"scythe",Netrunner:"deck","Mercenário":"rifle","Técnico":"case","Médico de rua":"dagger",Fixer:"gun",Detetive:"gun",Jornalista:"camera","Médico":"case",Ocultista:"book",Professor:"book",Piloto:"gun",Soldado:"rifle",Engenheiro:"wrench","Cientista":"deck",Diplomata:"deck"};
+const OUTFIT={armor:["Paladino","Samurai de rua","Policial","Guerreiro","Cavaleiro caído","Soldado"],robe:["Druida","Necromante","Padre","Mago","Bruxo","Clérigo","Ocultista","Ceifador","Diplomata"],leather:["Bardo","Assassino","Piloto de fuga","Contrabandista","Caçador de recompensas","Ladino","Arqueiro","Caçador de monstros","Mercenário","Piloto"],work:["Alquimista","Médico de bordo","Técnico","Forjador do Caos","Engenheiro","Médico de rua","Médico","Cientista"]};
+const WEAPON={"Forjador do Caos":"wrench","Bardo":"lute","Paladino":"sword","Druida":"staff","Alquimista":"flask","Assassino":"dagger","Necromante":"staff","Samurai de rua":"sword","Piloto de fuga":"wrench","Estrela do rock":"lute","Policial":"mace","Padre":"cross","Antiquário":"lens","Contrabandista":"gun","Médico de bordo":"case","Caçador de recompensas":"rifle","Guerreiro":"sword","Mago":"staff",Ladino:"dagger","Clérigo":"mace",Arqueiro:"bow","Caçador de monstros":"crossbow","Cavaleiro caído":"broken",Bruxo:"book",Inquisidor:"mace",Ceifador:"scythe",Netrunner:"deck","Mercenário":"rifle","Técnico":"case","Médico de rua":"dagger",Fixer:"gun",Detetive:"gun",Jornalista:"camera","Médico":"case",Ocultista:"book",Professor:"book",Piloto:"gun",Soldado:"rifle",Engenheiro:"wrench","Cientista":"deck",Diplomata:"deck"};
 /* porte de cada raça: [largura, altura, tamanho da cabeça] */
 const SHAPE={"Ogro":[1.42,1.08,.86],"Orc":[1.26,1.04,.93],"Anão":[1.24,.74,1.12],"Halfling":[.8,.7,1.22],"Gnomo":[.72,.64,1.34],"Elfo":[.8,1.1,.92],"Meio-elfo":[.9,1.05,.97],"Draconato":[1.2,1.07,.96],"Fada":[.64,.66,1.25],"Licantropo":[1.28,1.05,1],"Vampiro":[.85,1.08,.95],"Reptiliano":[1.16,1,.96],"Insectoide":[.76,1.05,1],"Etéreo":[.82,1.07,.95],"Criança prodígio":[.74,.68,1.3],"Ciborgue":[1.14,1.02,.96],"Androide":[.93,1.05,.95],"Holograma":[.95,1.02,1],"Revenante":[.84,.97,1],"Mutante":[1.18,.98,1]};
 /* cor padrão da roupa de cada classe */
-const CCOL={"Guerreiro":"#a8423f","Mago":"#3b4fb0","Ladino":"#3f4a46","Clérigo":"#e6dcc0","Arqueiro":"#3d7a44","Bardo":"#b04a8a","Paladino":"#d9b23d","Druida":"#4f8a3a","Caçador de monstros":"#6b4a30","Cavaleiro caído":"#4a3a5c","Bruxo":"#5a2070","Inquisidor":"#8b1d2c","Ceifador":"#26222e","Alquimista":"#2f8a7a","Assassino":"#3a1a22","Necromante":"#2f4a3a","Netrunner":"#1f8fa8","Mercenário":"#5c6b3a","Técnico":"#d9822b","Médico de rua":"#c4504f","Fixer":"#7a3fa8","Samurai de rua":"#b8283c","Piloto de fuga":"#d9a62b","Estrela do rock":"#d9308a","Detetive":"#8a6a48","Jornalista":"#3f6fa8","Médico":"#4aa6b8","Ocultista":"#4b1d5c","Professor":"#5c7a4a","Policial":"#27457a","Padre":"#2a2a32","Antiquário":"#8a5a2a","Piloto":"#e0702b","Soldado":"#566b45","Engenheiro":"#c9a227","Cientista":"#3fa89a","Diplomata":"#5a5ad0","Contrabandista":"#7a4a2a","Médico de bordo":"#3fb87a","Caçador de recompensas":"#8a3a2a"};
+const CCOL={"Forjador do Caos":"#c07a2c","Guerreiro":"#a8423f","Mago":"#3b4fb0","Ladino":"#3f4a46","Clérigo":"#e6dcc0","Arqueiro":"#3d7a44","Bardo":"#b04a8a","Paladino":"#d9b23d","Druida":"#4f8a3a","Caçador de monstros":"#6b4a30","Cavaleiro caído":"#4a3a5c","Bruxo":"#5a2070","Inquisidor":"#8b1d2c","Ceifador":"#26222e","Alquimista":"#2f8a7a","Assassino":"#3a1a22","Necromante":"#2f4a3a","Netrunner":"#1f8fa8","Mercenário":"#5c6b3a","Técnico":"#d9822b","Médico de rua":"#c4504f","Fixer":"#7a3fa8","Samurai de rua":"#b8283c","Piloto de fuga":"#d9a62b","Estrela do rock":"#d9308a","Detetive":"#8a6a48","Jornalista":"#3f6fa8","Médico":"#4aa6b8","Ocultista":"#4b1d5c","Professor":"#5c7a4a","Policial":"#27457a","Padre":"#2a2a32","Antiquário":"#8a5a2a","Piloto":"#e0702b","Soldado":"#566b45","Engenheiro":"#c9a227","Cientista":"#3fa89a","Diplomata":"#5a5ad0","Contrabandista":"#7a4a2a","Médico de bordo":"#3fb87a","Caçador de recompensas":"#8a3a2a"};
 let ownColor=false;
 function body(cls,color,skin,st,r){
   const kind=Object.keys(OUTFIT).find(k=>OUTFIT[k].includes(cls))||(cls?"coat":"plain"),d="#1d1826",metal="#9aa3b5",wood="#6b4426";
@@ -1339,6 +1575,7 @@ const rareList=(camp,mix)=>campsFor(camp,mix).flatMap(c=>RARE[c]);
 function findRare(name){for(const c of CAMP_IDS){const r=RARE[c].find(x=>x[0]===name);if(r)return r}return null}
 /* devolve {nome,tipo,look,efeito,cor} de qualquer arma, escudo, armadura ou item raro */
 function gearInfo(name){
+  const made=craftGear(name);if(made)return made;
   const r=findRare(name);if(r)return {name,type:r[1],look:r[2],effect:r[3],color:r[4]||"",rare:true};
   for(const c of CAMP_IDS)for(const [k,type] of [["w","arma"],["s","escudo"]]){const x=ARMS[c][k].find(i=>i[0]===name);if(x)return {name,type,look:x[1],effect:x[2],color:""}}
   return null;
@@ -1969,7 +2206,7 @@ function radar(f){
   const ring=r=>ATTRS.map((a,i)=>pt(i,r).join()).join(" ");
   return `<svg viewBox="0 0 200 180" class="radar" role="img" aria-label="Gráfico dos atributos">${[25,45,65].map(r=>`<polygon points="${ring(r)}" fill="none" stroke="#ffffff22"/>`).join("")}<polygon points="${ATTRS.map((a,i)=>pt(i,f[a]/20*65).join()).join(" ")}" fill="var(--acc)" fill-opacity=".45" stroke="var(--acc)" stroke-width="2"/>${ATTRS.map((a,i)=>{const [x,y]=pt(i,78);return `<text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" fill="#ece6f5">${a}</text>`}).join("")}</svg>`;
 }
-const ICONS=[[/cura/i,"🧪"],[/ração/i,"🍖"],[/ouro|prata|crédito/i,"🪙"],[/espada|katana|lâmina|adaga|foice|bisturi/i,"🗡️"],[/arco|besta|lançador/i,"🏹"],[/cajado|grimório|livro/i,"🪄"],[/pistola|rifle|fuzil|revólver/i,"🔫"],[/tocha|lanterna/i,"🔦"],[/celular|comunicador|ciberdeck|escâner|tradutor/i,"📟"],[/guitarra|alaúde/i,"🎸"]];
+const ICONS=[[/ferramentas/i,"🛠️"],[/cura/i,"🧪"],[/ração/i,"🍖"],[/ouro|prata|crédito/i,"🪙"],[/espada|katana|lâmina|adaga|foice|bisturi/i,"🗡️"],[/arco|besta|lançador/i,"🏹"],[/cajado|grimório|livro/i,"🪄"],[/pistola|rifle|fuzil|revólver/i,"🔫"],[/tocha|lanterna/i,"🔦"],[/celular|comunicador|ciberdeck|escâner|tradutor/i,"📟"],[/guitarra|alaúde/i,"🎸"]];
 function sheetCard(f,hp,def,k,x){
   const card=el("div",null,"tcard"),art=el("div",null,"tart"),info=el("div",null,"tinfo");
   /* foto (3D ou imagem da IA) aparece sozinha; só o desenho plano ganha o cenário atrás */
@@ -2187,7 +2424,7 @@ function putSave(){
 }
 const CHARF=["cName","cRace","cCls","cLook","cStory","cColor","cSkin","cHair","cStyle","cEyes","cBeard","cBody","cMouth","cAcc","cPet","cOutfit","cHat","cBack","cBoots","cColor2","cWeapon","cShield","cAge","cNick","cOrigin","cMotive","cTraits","cFlaw","cAlign"].concat(ATTRS.map(a=>"a_"+a));
 const DEF={cColor:"#e0a84e",cSkin:"#e0ac7e",cHair:"#3a2618",cStyle:"Curto",cEyes:"#1d1826",cBeard:"Sem",cBody:"Médio",cMouth:"Sorriso",cAcc:"Nenhum",cPet:"Nenhum",cOutfit:"Da classe",cHat:"Da classe",cBack:"Nenhum",cBoots:"Padrão",cWeapon:"Da classe",cShield:"Da classe",cColor2:""};
-function fill(c){CHARF.forEach(f=>{$("#"+f).value=c?.v[f]??(own(DEF,f)?DEF[f]:f.startsWith("a_")?12:"");store.set(f,$("#"+f).value)});portrait=c?.portrait||"";store.set("portrait",portrait);heroArt=c?.art||(c&&!c.drawn&&String(c.portrait).startsWith("data:image/")?c.portrait:"");showArt=!!heroArt;stopGen();$("#genMsg").textContent="";$("#promptOut").classList.add("hide");$("#cImg").value="";points()}
+function fill(c){CHARF.forEach(f=>{$("#"+f).value=c?.v[f]??(own(DEF,f)?DEF[f]:f.startsWith("a_")?12:"");if(f==="cCls"&&$("#cCls").value==="Artífice")$("#cCls").value="Forjador do Caos";store.set(f,$("#"+f).value)});portrait=c?.portrait||"";store.set("portrait",portrait);heroArt=c?.art||(c&&!c.drawn&&String(c.portrait).startsWith("data:image/")?c.portrait:"");showArt=!!heroArt;stopGen();$("#genMsg").textContent="";$("#promptOut").classList.add("hide");$("#cImg").value="";points()}
 function tab(name){
   for(const t of ["book","chars","shelf"])$("#tab-"+t).classList.toggle("hide",t!==name);
   document.querySelectorAll("#menu button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===name));
@@ -2502,7 +2739,7 @@ function initWorld(){
   $("#bLeave").onclick=()=>{if(confirm("Sair da mesa?"))leave()};
 }
 
-choose(camp,store.get("theme")!==null);initHome();setFx(fxOn);initWorld();initPlay();resume();
+choose(camp,store.get("theme")!==null);initHome();setFx(fxOn);initWorld();initPlay();initShop();resume();
 </script>
 </body>
 </html>
